@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<style>
+  body { margin: 0; background: #fff; font-family: "Segoe UI", Arial, sans-serif; color: #16232b; }
+  .wrap { width: 1160px; padding: 28px 30px 34px; }
+  h1 { font-size: 19px; text-align: center; margin: 0 0 22px; }
+  .row { display: flex; gap: 18px; align-items: stretch; }
+  .box { border: 2px solid #0e7c6b; border-radius: 10px; padding: 12px 14px; background: #f2faf8; }
+  .box h2 { margin: 0 0 8px; font-size: 15px; color: #0e7c6b; text-align: center; }
+  .box .sub { font-size: 12px; color: #46606d; text-align: center; margin-bottom: 10px; }
+  .mod { border: 1px solid #9db8c4; background: #fff; border-radius: 7px; padding: 7px 9px; margin: 6px 0; font-size: 13px; }
+  .mod b { display: block; font-size: 13px; }
+  .mod span { color: #46606d; font-size: 12px; }
+  .client { flex: 0 0 300px; }
+  .server { flex: 1; }
+  .db { flex: 0 0 240px; }
+  .arrow { align-self: center; text-align: center; font-size: 12px; color: #16232b; flex: 0 0 92px; }
+  .arrow .line { font-size: 22px; color: #0e7c6b; }
+  .inner { display: flex; gap: 10px; }
+  .inner > div { flex: 1; }
+  .tests { margin-top: 18px; display: flex; gap: 18px; }
+  .tests .box { flex: 1; border-color: #7a5aa0; background: #f7f4fb; }
+  .tests .box h2 { color: #7a5aa0; }
+  .note { margin-top: 14px; font-size: 12px; color: #46606d; text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Модульная схема программы «Учёт оргтехники и заявок Service Desk»</h1>
+  <div class="row">
+    <div class="box client">
+      <h2>Клиент (браузер)</h2>
+      <div class="sub">Blazor WebAssembly, C#-компоненты</div>
+      <div class="mod"><b>Login</b><span>вход оператора, получение JWT</span></div>
+      <div class="mod"><b>Devices</b><span>форма, поиск, фильтры, таблица устройств</span></div>
+      <div class="mod"><b>Requests</b><span>форма заявки, список, смена статусов</span></div>
+      <div class="mod"><b>Stats</b><span>показатели, демонстрационные данные, очистка</span></div>
+      <div class="mod"><b>ApiClient / AuthState</b><span>HTTP-запросы, хранение токена</span></div>
+    </div>
+    <div class="arrow"><div class="line">&#8594;</div>REST / JSON<br>JWT-токен<div class="line">&#8592;</div>ответы и ошибки</div>
+    <div class="box server">
+      <h2>Сервер</h2>
+      <div class="sub">ASP.NET Core Web API, http://localhost:5080</div>
+      <div class="mod"><b>Controllers</b><span>Auth, Devices, Requests, Stats, Admin — приём запросов и проверка JWT</span></div>
+      <div class="inner">
+        <div>
+          <div class="mod"><b>DeviceService</b><span>проверка и учёт устройств, удаление, CSV</span></div>
+          <div class="mod"><b>RequestService</b><span>заявки, нумерация, статусы, CSV</span></div>
+        </div>
+        <div>
+          <div class="mod"><b>StatsService</b><span>подсчёт показателей</span></div>
+          <div class="mod"><b>AuthService / DemoData</b><span>вход, хеш BCrypt, пример и очистка</span></div>
+        </div>
+      </div>
+      <div class="mod"><b>Domain</b><span>справочники, проверка IPv4, нумерация, формирование CSV</span></div>
+      <div class="mod"><b>EF Core (AppDbContext)</b><span>объектно-реляционное отображение, запросы к базе</span></div>
+    </div>
+    <div class="arrow"><div class="line">&#8594;</div>SQL<div class="line">&#8592;</div>строки таблиц</div>
+    <div class="box db">
+      <h2>База данных</h2>
+      <div class="sub">SQLite, файл uchet.db</div>
+      <div class="mod"><b>Devices</b><span>устройства: номер, тип, модель, состояние, дата ТО</span></div>
+      <div class="mod"><b>Requests</b><span>заявки: номер, вид, приоритет, статус</span></div>
+      <div class="mod"><b>Users</b><span>операторы: логин, хеш пароля</span></div>
+    </div>
+  </div>
+  <div class="tests">
+    <div class="box">
+      <h2>Тесты логики — xUnit (25)</h2>
+      <div class="mod"><b>ServiceTests</b><span>вызовы DeviceService, RequestService, StatsService, Domain; база SQLite в памяти</span></div>
+    </div>
+    <div class="box">
+      <h2>Тесты интерфейса — Playwright (13)</h2>
+      <div class="mod"><b>ui_test.py</b><span>управление браузером Chromium: вход, формы, таблицы, CSV, статистика</span></div>
+    </div>
+  </div>
+  <div class="note">Клиент обращается к серверу только по REST с JWT-токеном; вся работа с базой идёт через EF Core на сервере.</div>
+</div>
+</body>
+</html>

@@ -1,0 +1,47 @@
+@inherits LayoutComponentBase
+@inject Uchet.Client.Services.AuthState Auth
+@inject NavigationManager Nav
+@implements IDisposable
+
+<div class="topbar">
+    <div class="brand">Уфанет · отдел ЛВС</div>
+    <div class="title">Учёт оргтехники и заявок Service Desk</div>
+    @if (Auth.LoggedIn)
+    {
+        <div class="user">@Auth.Login <button class="link" id="logout" @onclick="Logout">выйти</button></div>
+    }
+</div>
+
+@if (Auth.LoggedIn)
+{
+    <nav class="tabs">
+        <button data-tab="devices" class="@TabClass("/devices")" @onclick='() => Nav.NavigateTo("/devices")'>Устройства</button>
+        <button data-tab="requests" class="@TabClass("/requests")" @onclick='() => Nav.NavigateTo("/requests")'>Заявки</button>
+        <button data-tab="stats" class="@TabClass("/stats")" @onclick='() => Nav.NavigateTo("/stats")'>Статистика</button>
+    </nav>
+    <main>@Body</main>
+}
+else
+{
+    <main><Login /></main>
+}
+
+@code {
+    protected override async Task OnInitializedAsync()
+    {
+        Auth.OnChange += Refresh;
+        await Auth.InitAsync();
+    }
+
+    private void Refresh() => StateHasChanged();
+    public void Dispose() => Auth.OnChange -= Refresh;
+
+    private string TabClass(string path) =>
+        Nav.Uri.EndsWith(path) ? "tab active" : "tab";
+
+    private async Task Logout()
+    {
+        await Auth.ClearAsync();
+        Nav.NavigateTo("/devices");
+    }
+}

@@ -1,0 +1,97 @@
+@page "/"
+@page "/devices"
+@inject ApiClient Api
+@inject IJSRuntime Js
+
+<div class="card">
+    <h2>Добавление устройства</h2>
+    <div class="form-row">
+        <label>Инв. номер<input id="d-inv" @bind="inv" @bind:event="oninput" placeholder="ПР-003" /></label>
+        <label>Тип
+            <select id="d-type" @bind="type">
+                @foreach (var t in ApiClient.Types) { <option value="@t">@t</option> }
+            </select>
+        </label>
+        <label>Модель<input id="d-model" @bind="model" @bind:event="oninput" placeholder="HP LaserJet Pro M404dn" /></label>
+        <label>Размещение<input id="d-place" @bind="place" @bind:event="oninput" placeholder="Каб. 4" /></label>
+        <label>IP-адрес<input id="d-ip" @bind="ip" @bind:event="oninput" placeholder="192.168.10.23" /></label>
+        <button id="d-add" class="primary" @onclick="Add">Добавить</button>
+    </div>
+    <div id="d-errors" class="errors">
+        @if (errors.Count > 0) { <ul>@foreach (var e in errors) { <li>@e</li> }</ul> }
+    </div>
+</div>
+
+<div class="card">
+    <div class="toolbar">
+        <input id="df-q" class="search" placeholder="Поиск: номер, модель, кабинет, IP" @bind="q" @bind:event="oninput" @bind:after="Load" />
+        <select id="df-type" @bind="ftype" @bind:after="Load">
+            <option value="">Все типы</option>
+            @foreach (var t in ApiClient.Types) { <option value="@t">@t</option> }
+        </select>
+        <select id="df-status" @bind="fstatus" @bind:after="Load">
+            <option value="">Все состояния</option>
+            @foreach (var s in ApiClient.DeviceStatuses) { <option value="@s">@s</option> }
+        </select>
+        <button id="d-csv" @onclick="ExportCsv">Экспорт в CSV</button>
+    </div>
+    <table>
+        <thead>
+            <tr><th>Инв. номер</th><th>Тип</th><th>Модель</th><th>Размещение</th><th>IP-адрес</th><th>Состояние</th><th>Дата ТО</th><th></th></tr>
+        </thead>
+        <tbody id="d-body">
+            @if (rows.Count == 0)
+            {
+                <tr><td colspan="8" class="empty">Устройств нет</td></tr>
+            }
+            @foreach (var d in rows)
+            {
+                <tr>
+                    <td>@d.Inv</td><td>@d.Type</td><td>@d.Model</td><td>@d.Place</td><td>@d.Ip</td>
+                    <td><span class="badge @Badge(d.Status)">@d.Status</span></td>
+                    <td>@d.LastService</td>
+                    <td><button class="link danger" data-del="@d.Inv" @onclick="() => Remove(d.Inv)">Удалить</button></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private string inv = "", model = "", place = "", ip = "";
+    private string type = ApiClient.Types[0];
+    private string q = "", ftype = "", fstatus = "";
+    private List<string> errors = new();
+    private List<DeviceRow> rows = new();
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load() => rows = await Api.DevicesAsync(q, ftype, fstatus);
+
+    private async Task Add()
+    {
+        errors = await Api.AddDeviceAsync(new { inv, type, model, place, ip });
+        if (errors.Count == 0) { inv = model = place = ip = ""; }
+        await Load();
+    }
+
+    private async Task Remove(string inv)
+    {
+        if (!await Js.InvokeAsync<bool>("confirm", "Удалить устройство " + inv + "?")) return;
+        errors = await Api.RemoveDeviceAsync(inv);
+        await Load();
+    }
+
+    private async Task ExportCsv()
+    {
+        var bytes = await Api.DevicesCsvAsync();
+        await Js.InvokeVoidAsync("saveFile", "devices.csv", Convert.ToBase64String(bytes));
+    }
+
+    private static string Badge(string s) => s switch
+    {
+        "В работе" => "ok",
+        "В ремонте" => "warn",
+        _ => "off"
+    };
+}

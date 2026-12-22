@@ -1,0 +1,44 @@
+@page "/stats"
+@inject ApiClient Api
+@inject IJSRuntime Js
+@inject NavigationManager Nav
+
+<div class="card">
+    <div id="s-tiles" class="tiles">
+        <div class="tile"><b>@s.Devices</b><span>Устройств всего</span></div>
+        <div class="tile"><b>@s.Working</b><span>В работе</span></div>
+        <div class="tile"><b>@s.Repair</b><span>В ремонте</span></div>
+        <div class="tile"><b>@s.Written</b><span>Списано</span></div>
+        <div class="tile"><b>@s.Requests</b><span>Заявок всего</span></div>
+        <div class="tile"><b>@s.Open</b><span>Открытых заявок</span></div>
+        <div class="tile"><b>@s.Done</b><span>Выполнено</span></div>
+        <div class="tile"><b>@s.HighOpen</b><span>Высоких открытых</span></div>
+    </div>
+    <p id="s-share">Доля выполненных заявок: <b>@s.DoneShare%</b></p>
+    <div class="bar"><div id="s-bar" style="width:@(s.DoneShare)%"></div></div>
+    <div class="toolbar">
+        <button id="demo" @onclick="Demo">Загрузить демонстрационные данные</button>
+        <button id="reset" class="danger" @onclick="Reset">Очистить все данные</button>
+    </div>
+</div>
+
+@code {
+    private StatsRow s = new();
+
+    protected override Task OnInitializedAsync() => Load();
+
+    private async Task Load() => s = await Api.StatsAsync();
+
+    private async Task Demo()
+    {
+        await Api.DemoAsync();
+        await Load();
+    }
+
+    private async Task Reset()
+    {
+        if (!await Js.InvokeAsync<bool>("confirm", "Удалить все устройства и заявки?")) return;
+        await Api.ResetAsync();
+        await Load();
+    }
+}

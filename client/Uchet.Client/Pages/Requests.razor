@@ -1,0 +1,119 @@
+@page "/requests"
+@inject ApiClient Api
+@inject IJSRuntime Js
+
+<div class="card">
+    <h2>Новая заявка</h2>
+    <div class="form-row">
+        <label>Устройство
+            <select id="r-inv" @bind="inv">
+                <option value="">— выберите —</option>
+                @foreach (var d in devices) { <option value="@d.Inv">@d.Inv · @d.Model</option> }
+            </select>
+        </label>
+        <label>Вид
+            <select id="r-kind" @bind="kind">
+                @foreach (var k in ApiClient.Kinds) { <option value="@k">@k</option> }
+            </select>
+        </label>
+        <label>Приоритет
+            <select id="r-priority" @bind="priority">
+                @foreach (var p in ApiClient.Priorities) { <option value="@p">@p</option> }
+            </select>
+        </label>
+        <label>Автор<input id="r-author" @bind="author" @bind:event="oninput" placeholder="Фамилия сотрудника" /></label>
+    </div>
+    <label>Описание проблемы<textarea id="r-text" rows="2" @bind="text" @bind:event="oninput"></textarea></label>
+    <button id="r-add" class="primary" @onclick="Add">Создать</button>
+    <div id="r-errors" class="errors">
+        @if (errors.Count > 0) { <ul>@foreach (var e in errors) { <li>@e</li> }</ul> }
+    </div>
+</div>
+
+<div class="card">
+    <div class="toolbar">
+        <input id="rf-q" class="search" placeholder="Поиск: номер, устройство, текст, автор" @bind="q" @bind:event="oninput" @bind:after="Load" />
+        <select id="rf-status" @bind="fstatus" @bind:after="Load">
+            <option value="">Все статусы</option>
+            @foreach (var s in ApiClient.RequestStatuses) { <option value="@s">@s</option> }
+        </select>
+        <select id="rf-priority" @bind="fpriority" @bind:after="Load">
+            <option value="">Все приоритеты</option>
+            @foreach (var p in ApiClient.Priorities) { <option value="@p">@p</option> }
+        </select>
+        <button id="r-csv" @onclick="ExportCsv">Экспорт в CSV</button>
+    </div>
+    <table>
+        <thead>
+            <tr><th>№</th><th>Дата</th><th>Устройство</th><th>Вид</th><th>Приоритет</th><th>Описание</th><th>Автор</th><th>Статус</th><th></th></tr>
+        </thead>
+        <tbody id="r-body">
+            @if (rows.Count == 0)
+            {
+                <tr><td colspan="9" class="empty">Заявок нет</td></tr>
+            }
+            @foreach (var r in rows)
+            {
+                <tr>
+                    <td>@r.Number</td><td>@r.Date</td><td>@r.Inv</td><td>@r.Kind</td><td>@r.Priority</td>
+                    <td>@r.Text</td><td>@r.Author</td>
+                    <td><span class="badge @Badge(r.Status)">@r.Status</span></td>
+                    <td>
+                        @if (r.Status == "Новая")
+                        {
+                            <button class="link" data-adv="@r.Number" @onclick="() => Advance(r.Number)">Взять в работу</button>
+                        }
+                        else if (r.Status == "В работе")
+                        {
+                            <button class="link" data-adv="@r.Number" @onclick="() => Advance(r.Number)">Закрыть</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private string inv = "", author = "", text = "";
+    private string kind = ApiClient.Kinds[0];
+    private string priority = ApiClient.Priorities[1];
+    private string q = "", fstatus = "", fpriority = "";
+    private List<string> errors = new();
+    private List<RequestRow> rows = new();
+    private List<DeviceRow> devices = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        devices = await Api.DevicesAsync();
+        await Load();
+    }
+
+    private async Task Load() => rows = await Api.RequestsAsync(q, fstatus, fpriority);
+
+    private async Task Add()
+    {
+        errors = await Api.AddRequestAsync(new { inv, kind, priority, text, author });
+        if (errors.Count == 0) { text = ""; author = ""; }
+        await Load();
+    }
+
+    private async Task Advance(string number)
+    {
+        errors = await Api.AdvanceAsync(number);
+        await Load();
+    }
+
+    private async Task ExportCsv()
+    {
+        var bytes = await Api.RequestsCsvAsync();
+        await Js.InvokeVoidAsync("saveFile", "requests.csv", Convert.ToBase64String(bytes));
+    }
+
+    private static string Badge(string s) => s switch
+    {
+        "Новая" => "warn",
+        "В работе" => "ok",
+        _ => "off"
+    };
+}

@@ -1,0 +1,30 @@
+@inject Uchet.Client.Services.ApiClient Api
+@inject Uchet.Client.Services.AuthState Auth
+@inject NavigationManager Nav
+
+<div class="card login-card">
+    <h2>Вход оператора</h2>
+    <p class="hint">Учётная запись отдела ЛВС. Данные хранятся на сервере программы.</p>
+    <label>Логин<input id="login" @bind="login" @bind:event="oninput" /></label>
+    <label>Пароль<input id="password" type="password" @bind="password" @bind:event="oninput" /></label>
+    <button id="login-btn" class="primary" @onclick="DoLogin">Войти</button>
+    @if (errors.Count > 0)
+    {
+        <div id="login-error" class="errors"><ul>@foreach (var e in errors) { <li>@e</li> }</ul></div>
+    }
+</div>
+
+@code {
+    private string login = "";
+    private string password = "";
+    private List<string> errors = new();
+
+    private async Task DoLogin()
+    {
+        errors = new List<string>();
+        var (token, errs) = await Api.LoginAsync(login, password);
+        if (token == null) { errors = errs; return; }
+        await Auth.SetAsync(token, login.Trim());
+        Nav.NavigateTo("/devices");
+    }
+}
