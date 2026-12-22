@@ -1,4 +1,4 @@
-/* ServiceTests.cs — автоматические тесты логики программы (xUnit + SQLite в памяти).
+/* Автоматические тесты логики программы (xUnit + SQLite в памяти).
    Запуск: dotnet test tests/Uchet.Tests */
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
